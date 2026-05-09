@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Faculty Management</title>
+<style>
+:root { --primary:#004085; --danger:#dc3545; --success:#28a745; --info:#17a2b8; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:'Segoe UI',Arial,sans-serif; background:linear-gradient(135deg,#f0f9ff,#e0f2fe); color:var(--primary); height:100vh; overflow:hidden; }
+.header { display:flex; align-items:center; justify-content:space-between; padding:5px 20px; background:linear-gradient(135deg,#1e40af,#3b82f6); border-bottom:3px solid #1e40af; box-shadow:0 4px 20px rgba(30,64,175,0.3); }
+.logo-left,.logo-right { width:80px; height:80px; display:flex; align-items:center; justify-content:center; }
+.logo-left img,.logo-right img { width:70px; height:70px; object-fit:cover; border-radius:50%; border:2px solid rgba(255,255,255,0.3); }
+.header-text { text-align:center; flex:1; }
+.header-text h1 { margin:2px 0; font-weight:bold; font-size:16px; line-height:1.2; color:white; }
+.header-text h1:nth-child(2) { font-size:20px; margin:3px 0; }
+main { display:flex; height:calc(100vh - 90px); overflow:hidden; }
+aside { width:290px; background:white; padding:50px 15px 15px; overflow-y:auto; flex-shrink:0; border-right:1px solid #e0f2fe; position:relative; }
+aside label { font-weight:bold; margin-bottom:4px; display:block; color:var(--primary); font-size:14px; }
+aside select, aside input { width:100%; height:38px; padding:6px 10px; font-size:13px; border-radius:6px; border:2px solid #e0f2fe; margin-bottom:7px; color:var(--primary); background:#f8fafc; }
+aside select:focus, aside input:focus { border-color:#3b82f6; outline:none; background:white; }
+aside button { width:100%; padding:9px; border-radius:6px; border:none; font-size:13px; font-weight:600; cursor:pointer; margin-bottom:7px; color:white; transition:all 0.2s; }
+aside button:hover { opacity:0.85; transform:translateY(-1px); }
+#addBtn { background:#3b82f6; }
+#viewDbBtn { background:#3b82f6; }
+#clearBtn { background:#ef4444; }
+#backBtn { position:absolute; top:10px; left:10px; background:var(--primary); color:white; border:none; padding:8px 14px; font-size:13px; border-radius:20px; cursor:pointer; width:auto; }
+.stats-box { background:#eff6ff; padding:10px; border-radius:8px; margin:8px 0; border:1px solid #dbeafe; font-size:13px; }
+.stats-box h4 { margin:0 0 8px; color:var(--primary); }
+.stat-item { display:flex; justify-content:space-between; margin:4px 0; }
+section { flex:1; padding:15px; overflow-y:auto; display:flex; flex-direction:column; }
+section h2 { font-size:18px; color:var(--primary); margin-bottom:8px; }
+.table-container { flex:1; overflow-y:auto; border:1px solid #e0f2fe; border-radius:8px; background:white; }
+table { width:100%; border-collapse:collapse; }
+thead { position:sticky; top:0; background:white; z-index:5; }
+th,td { text-align:left; padding:8px 10px; font-size:13px; border-bottom:1px solid #f0f0f0; }
+th { background:#f8f9fa; font-weight:600; color:var(--primary); }
+tr:hover { background:#f0f9ff; }
+.badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:600; text-transform:uppercase; }
+.badge-professor { background:#e3f2fd; color:#1565c0; }
+.badge-associate { background:#e8f5e9; color:#2e7d32; }
+.badge-assistant { background:#f3e5f5; color:#7b1fa2; }
+.badge-lab { background:#fff3e0; color:#ef6c00; }
+.badge-guest { background:#fce4ec; color:#c2185b; }
+.badge-visiting { background:#f3e5f5; color:#7b1fa2; }
+.actions button { margin-right:5px; padding:5px 10px; border-radius:4px; font-size:12px; border:none; cursor:pointer; color:white; }
+.editBtn { background:#3b82f6; }
+.delBtn { background:#ef4444; }
+#dbOverlay { display:none; position:fixed; inset:0; background:#f8f9fa; overflow-y:auto; z-index:1000; padding:20px; }
+#dbBox { padding:20px; }
+#dbClose { background:var(--danger); color:white; border:none; padding:6px 14px; border-radius:6px; cursor:pointer; float:right; }
+#toast { position:fixed; bottom:20px; right:20px; background:var(--primary); color:white; padding:10px 18px; border-radius:6px; display:none; z-index:2000; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="logo-left"><img src="left-logo.png" alt="MET Logo"></div>
+  <div class="header-text">
+    <h1>🎓 Maharaja Education Trust (R), Mysuru</h1>
+    <h1>🏛️ Maharaja Institute of Technology, Mysore</h1>
+    <h1>An Autonomous Institution Affiliated to VTU, Belagavi</h1>
+    <h1>✅ Approved by AICTE, New Delhi | Recognized by Government of Karnataka</h1>
+  </div>
+  <div class="logo-right"><img src="right-logo.png" alt="Circle Logo"></div>
+</div>
+
+<main>
+<aside>
+  <button id="backBtn">← Back</button>
+
+  <label>Faculty Name:</label>
+  <input type="text" id="nameInput" placeholder="Enter full name">
+
+  <label>Initials:</label>
+  <input type="text" id="initialsInput" placeholder="e.g. Dr. ABC" maxlength="15">
+
+  <label>Designation:</label>
+  <select id="designationSelect">
+    <option value="">--Select--</option>
+    <option value="professor">Professor</option>
+    <option value="associate_professor">Associate Professor</option>
+    <option value="assistant_professor">Assistant Professor</option>
+    <option value="lab_assistant">Lab Assistant</option>
+    <option value="guest_faculty">Guest Faculty</option>
+    <option value="visiting_faculty">Visiting Faculty</option>
+  </select>
+
+  <button id="addBtn">➕ Add Faculty</button>
+  <button id="viewDbBtn">👥 View All Faculty</button>
+  <button id="clearBtn">🗑️ Clear All Faculty</button>
+
+  <div class="stats-box">
+    <h4>Statistics</h4>
+    <div class="stat-item"><span>Total Faculty:</span><span id="totalFaculty">0</span></div>
+    <div class="stat-item"><span>Professors:</span><span id="totalProf">0</span></div>
+    <div class="stat-item"><span>Assistants:</span><span id="totalAsst">0</span></div>
+  </div>
+</aside>
+
+<section>
+  <h2>Faculty List <span id="filterLabel" style="font-size:13px;color:#64748b;font-weight:normal;"></span></h2>
+  <div style="margin-bottom:8px;">
+    <button onclick="loadFaculty()" style="background:#3b82f6;color:white;border:none;padding:6px 14px;border-radius:4px;cursor:pointer;font-size:13px;">🔄 Refresh</button>
+  </div>
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th><th>Initials</th><th>Designation</th><th>Department</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="facultyTbody"></tbody>
+    </table>
+  </div>
+</section>
+</main>
+
+<div id="dbOverlay">
+  <div id="dbBox">
+    <button id="dbClose">✕ Close</button>
+    <h2 style="color:var(--primary);margin-top:0;">👥 All Faculty - <span id="dbDeptLabel"></span></h2>
+    <div id="dbContent"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = 'http://127.0.0.1:5000';
+const urlParams = new URLSearchParams(window.location.search);
+const dept = urlParams.get('dept') || localStorage.getItem('currentDepartment') || 'ISE';
+let allFaculty = [];
+
+document.getElementById('backBtn').onclick = () => window.location.href = `page.htm?dept=${encodeURIComponent(dept)}`;
+document.getElementById('dbClose').onclick = () => document.getElementById('dbOverlay').style.display = 'none';
+
+// Enter key navigation
+document.getElementById('nameInput').addEventListener('keydown', e => { if(e.key==='Enter'){ e.preventDefault(); document.getElementById('initialsInput').focus(); } });
+document.getElementById('initialsInput').addEventListener('keydown', e => { if(e.key==='Enter'){ e.preventDefault(); document.getElementById('designationSelect').focus(); } });
+document.getElementById('designationSelect').addEventListener('keydown', e => { if(e.key==='Enter'){ e.preventDefault(); document.getElementById('addBtn').click(); } });
+
+async function api(method, path, body){
+  const opts = { method, headers:{'Content-Type':'application/json'} };
+  if(body) opts.body = JSON.stringify(body);
+  const r = await fetch(API + path, opts);
+  const data = await r.json();
+  if(!r.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+async function loadFaculty(){
+  try {
+    allFaculty = await api('GET', `/api/faculty?department=${encodeURIComponent(dept)}`);
+    renderTable(allFaculty);
+    updateStats(allFaculty);
+    document.getElementById('filterLabel').textContent = `(${dept} - ${allFaculty.length} members)`;
+  } catch(e){ toast('Error loading: '+e.message,'#dc3545'); }
+}
+
+function badgeClass(d){
+  if(!d) return '';
+  if(d.includes('professor') && !d.includes('associate') && !d.includes('assistant')) return 'badge-professor';
+  if(d.includes('associate')) return 'badge-associate';
+  if(d.includes('assistant')) return 'badge-assistant';
+  if(d.includes('lab')) return 'badge-lab';
+  if(d.includes('guest')) return 'badge-guest';
+  if(d.includes('visiting')) return 'badge-visiting';
+  return '';
+}
+
+function renderTable(faculty){
+  const tbody = document.getElementById('facultyTbody');
+  tbody.innerHTML = '';
+  if(!faculty.length){
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:30px;color:#64748b;">No faculty found. Add faculty using the form.</td></tr>';
+    return;
+  }
+  faculty.forEach(f => {
+    const tr = document.createElement('tr');
+    const dispDesig = (f.designation||'').replace(/_/g,' ');
+    tr.innerHTML = `
+      <td><strong>${esc(f.name)}</strong></td>
+      <td>${esc(f.initials||'')}</td>
+      <td><span class="badge ${badgeClass(f.designation)}">${dispDesig}</span></td>
+      <td>${esc(f.department)}</td>
+      <td class="actions">
+        <button class="editBtn" onclick="editFaculty(${f.id})">Edit</button>
+        <button class="delBtn" onclick="deleteFaculty(${f.id})">Delete</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function updateStats(faculty){
+  document.getElementById('totalFaculty').textContent = faculty.length;
+  document.getElementById('totalProf').textContent = faculty.filter(f=>(f.designation||'').includes('professor')).length;
+  document.getElementById('totalAsst').textContent = faculty.filter(f=>(f.designation||'').includes('assistant')).length;
+}
+
+document.getElementById('addBtn').onclick = async () => {
+  const name = document.getElementById('nameInput').value.trim();
+  const initials = document.getElementById('initialsInput').value.trim();
+  const designation = document.getElementById('designationSelect').value;
+
+  if(!name){ toast('Enter faculty name','#dc3545'); return; }
+  if(!initials){ toast('Enter initials','#dc3545'); return; }
+  if(!designation){ toast('Select designation','#dc3545'); return; }
+
+  // Check duplicate
+  if(allFaculty.some(f => f.name.toLowerCase()===name.toLowerCase())){
+    toast('Faculty with this name already exists','#dc3545'); return;
+  }
+
+  try {
+    await api('POST', '/api/faculty', { department:dept, name, initials, designation });
+    toast('✅ Faculty added!','#22c55e');
+    document.getElementById('nameInput').value='';
+    document.getElementById('initialsInput').value='';
+    document.getElementById('designationSelect').value='';
+    document.getElementById('nameInput').focus();
+    loadFaculty();
+  } catch(e){ toast('Error: '+e.message,'#dc3545'); }
+};
+
+async function deleteFaculty(id){
+  const f = allFaculty.find(x=>x.id===id);
+  if(!confirm(`Delete "${f?.name}"?`)) return;
+  try { await api('DELETE', `/api/faculty/${id}`); toast('Deleted','#dc3545'); loadFaculty(); }
+  catch(e){ toast('Error: '+e.message,'#dc3545'); }
+}
+
+async function editFaculty(id){
+  const f = allFaculty.find(x=>x.id===id);
+  if(!f) return;
+  const newName = prompt('Faculty Name:', f.name);
+  if(!newName) return;
+  const newInitials = prompt('Initials:', f.initials||'');
+  const desigs = ['professor','associate_professor','assistant_professor','lab_assistant','guest_faculty','visiting_faculty'];
+  const newDesig = prompt(`Designation (${desigs.join('/')}):`, f.designation||'');
+  if(!desigs.includes(newDesig)){ toast('Invalid designation','#dc3545'); return; }
+  try {
+    await api('PUT', `/api/faculty/${id}`, { name:newName, initials:newInitials, designation:newDesig });
+    toast('✅ Updated!','#22c55e'); loadFaculty();
+  } catch(e){ toast('Error: '+e.message,'#dc3545'); }
+}
+
+document.getElementById('clearBtn').onclick = async () => {
+  if(!confirm(`Delete ALL faculty for ${dept}? This cannot be undone.`)) return;
+  try {
+    const fac = await api('GET', `/api/faculty?department=${encodeURIComponent(dept)}`);
+    for(const f of fac) await api('DELETE', `/api/faculty/${f.id}`);
+    toast('All faculty cleared','#dc3545'); loadFaculty();
+  } catch(e){ toast('Error: '+e.message,'#dc3545'); }
+};
+
+document.getElementById('viewDbBtn').onclick = async () => {
+  document.getElementById('dbDeptLabel').textContent = dept;
+  document.getElementById('dbContent').innerHTML = '<p style="text-align:center;padding:20px;">Loading...</p>';
+  document.getElementById('dbOverlay').style.display = 'block';
+  try {
+    const fac = await api('GET', `/api/faculty?department=${encodeURIComponent(dept)}`);
+    if(!fac.length){ document.getElementById('dbContent').innerHTML='<p style="text-align:center;padding:40px;color:#64748b;">No faculty found for '+dept+'</p>'; return; }
+    // Group by designation
+    const grouped = {};
+    fac.forEach(f => {
+      const k = (f.designation||'other').replace(/_/g,' ');
+      if(!grouped[k]) grouped[k]=[];
+      grouped[k].push(f);
+    });
+    let html = '';
+    for(const [k,list] of Object.entries(grouped)){
+      html += `<div style="margin-bottom:20px;background:white;border-radius:10px;padding:15px;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+        <h3 style="color:var(--primary);margin:0 0 10px;text-transform:capitalize;">${k} <span style="background:var(--info);color:white;padding:2px 10px;border-radius:12px;font-size:12px;">${list.length}</span></h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;">
+          ${list.map(f=>`<div style="padding:10px;border:1px solid #e0f2fe;border-radius:8px;background:#f8fafc;">
+            <div style="font-weight:bold;color:var(--primary);font-size:14px;">${esc(f.name)}</div>
+            <div style="color:#64748b;font-size:12px;">${esc(f.initials||'')}</div>
+          </div>`).join('')}
+        </div></div>`;
+    }
+    document.getElementById('dbContent').innerHTML = html;
+  } catch(e){ document.getElementById('dbContent').innerHTML='<p style="color:red;padding:20px;">Error: '+e.message+'</p>'; }
+};
+
+function toast(msg, color='#004085'){
+  const t = document.getElementById('toast');
+  t.textContent=msg; t.style.background=color; t.style.display='block';
+  setTimeout(()=>t.style.display='none', 3000);
+}
+function esc(s){ return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])); }
+
+loadFaculty();
+</script>
+</body>
+</html>

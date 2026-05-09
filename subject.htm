@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subject Database</title>
+<style>
+:root { --primary:#004085; --danger:#dc3545; --success:#28a745; --info:#17a2b8; --warning:#ffc107; }
+* { box-sizing: border-box; }
+body { margin:0; font-family:'Segoe UI',Arial,sans-serif; background:linear-gradient(135deg,#f0f9ff,#e0f2fe); color:var(--primary); height:100vh; overflow:hidden; }
+.header { display:flex; align-items:center; justify-content:space-between; padding:5px 20px; background:linear-gradient(135deg,#1e40af,#3b82f6); border-bottom:3px solid #1e40af; box-shadow:0 4px 20px rgba(30,64,175,0.3); }
+.logo-left,.logo-right { width:80px; height:80px; display:flex; align-items:center; justify-content:center; }
+.logo-left img,.logo-right img { width:70px; height:70px; object-fit:cover; border-radius:50%; border:2px solid rgba(255,255,255,0.3); }
+.header-text { text-align:center; flex:1; }
+.header-text h1 { margin:2px 0; font-weight:bold; font-size:16px; line-height:1.2; color:white; }
+.header-text h1:nth-child(2) { font-size:20px; margin:3px 0; }
+main { display:flex; height:calc(100vh - 90px); overflow:hidden; }
+aside { width:290px; background:white; padding:50px 15px 15px; overflow-y:auto; flex-shrink:0; border-right:1px solid #e0f2fe; position:relative; }
+aside label { font-weight:bold; margin-bottom:4px; display:block; color:var(--primary); font-size:14px; }
+aside select, aside input { width:100%; height:38px; padding:6px 10px; font-size:13px; border-radius:6px; border:2px solid #e0f2fe; margin-bottom:7px; color:var(--primary); background:#f8fafc; }
+aside select:focus, aside input:focus { border-color:#3b82f6; outline:none; background:white; }
+aside button { width:100%; padding:9px; border-radius:6px; border:none; font-size:13px; font-weight:600; cursor:pointer; margin-bottom:7px; color:white; transition:all 0.2s; }
+aside button:hover { opacity:0.85; transform:translateY(-1px); }
+#addBtn { background:#3b82f6; }
+#saveBtn { background:#22c55e; }
+#viewDbBtn { background:#3b82f6; }
+#clearBtn { background:#ef4444; }
+#backBtn { position:absolute; top:10px; left:10px; background:var(--primary); color:white; border:none; padding:8px 14px; font-size:13px; border-radius:20px; cursor:pointer; width:auto; }
+.stats-box { background:#eff6ff; padding:10px; border-radius:8px; margin:8px 0; border:1px solid #dbeafe; font-size:13px; }
+.stats-box h4 { margin:0 0 8px; color:var(--primary); }
+.stat-item { display:flex; justify-content:space-between; margin:4px 0; }
+section { flex:1; padding:15px; overflow-y:auto; display:flex; flex-direction:column; }
+section h2 { font-size:18px; color:var(--primary); margin-bottom:8px; }
+.bulk-actions { margin-bottom:8px; }
+.bulk-actions button { margin-right:8px; padding:6px 12px; border:none; border-radius:4px; cursor:pointer; font-size:13px; }
+.table-container { flex:1; overflow-y:auto; border:1px solid #e0f2fe; border-radius:8px; background:white; }
+table { width:100%; border-collapse:collapse; }
+thead { position:sticky; top:0; background:white; z-index:5; }
+th,td { text-align:left; padding:8px 10px; font-size:13px; border-bottom:1px solid #f0f0f0; }
+th { background:#f8f9fa; font-weight:600; color:var(--primary); }
+tr:hover { background:#f0f9ff; }
+.badge { display:inline-block; padding:2px 7px; border-radius:4px; font-size:11px; color:white; background:var(--info); }
+.actions button { margin-right:5px; padding:5px 10px; border-radius:4px; font-size:12px; border:none; cursor:pointer; color:white; }
+.editBtn { background:#3b82f6; }
+.delBtn { background:#ef4444; }
+#dbOverlay { display:none; position:fixed; inset:0; background:#f8f9fa; overflow-y:auto; z-index:1000; padding:20px; }
+#dbBox { padding:20px; }
+#dbClose { background:var(--danger); color:white; border:none; padding:6px 14px; border-radius:6px; cursor:pointer; float:right; }
+#toast { position:fixed; bottom:20px; right:20px; background:var(--primary); color:white; padding:10px 18px; border-radius:6px; display:none; z-index:2000; font-size:14px; }
+.cross-badge { color:#f97316; font-weight:bold; font-size:10px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="logo-left"><img src="left-logo.png" alt="MET Logo"></div>
+  <div class="header-text">
+    <h1>🎓 Maharaja Education Trust (R), Mysuru</h1>
+    <h1>🏛️ Maharaja Institute of Technology, Mysore</h1>
+    <h1>An Autonomous Institution Affiliated to VTU, Belagavi</h1>
+    <h1>✅ Approved by AICTE, New Delhi | Recognized by Government of Karnataka</h1>
+  </div>
+  <div class="logo-right"><img src="right-logo.png" alt="Circle Logo"></div>
+</div>
+
+<main>
+<aside>
+  <button id="backBtn">← Back</button>
+
+  <label>Academic Year:</label>
+  <input type="text" id="academicYearInput" placeholder="e.g. 2024-25">
+
+  <label>Year:</label>
+  <select id="yearSelect">
+    <option value="">--Select--</option>
+    <option value="1">1</option><option value="2">2</option>
+    <option value="3">3</option><option value="4">4</option>
+  </select>
+
+  <label>Semester:</label>
+  <select id="semesterSelect">
+    <option value="">--Select--</option>
+    <option value="1">Semester 1</option><option value="2">Semester 2</option>
+    <option value="3">Semester 3</option><option value="4">Semester 4</option>
+    <option value="5">Semester 5</option><option value="6">Semester 6</option>
+    <option value="7">Semester 7</option><option value="8">Semester 8</option>
+  </select>
+
+  <label>Subject Code:</label>
+  <input type="text" id="subCodeInput" placeholder="e.g. IS501" style="text-transform:uppercase">
+
+  <label>Subject Name:</label>
+  <input type="text" id="subjectInput" placeholder="Enter subject name">
+
+  <label>Credits:</label>
+  <input type="number" id="creditsInput" min="1" max="6" value="3">
+
+  <label>Type:</label>
+  <select id="typeInput">
+    <option value="theory">Theory</option>
+    <option value="lab">Lab</option>
+    <option value="mcq">MCQ</option>
+    <option value="free">Free</option>
+  </select>
+
+  <label>Weekly Hours:</label>
+  <input type="number" id="weeklyHoursInput" min="1" max="10" value="3">
+
+  <div style="background:#eff6ff;padding:10px;border-radius:6px;margin:6px 0;border:1px solid #dbeafe;">
+    <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
+      <input type="checkbox" id="isCrossDept" style="width:auto;height:auto;margin:0"> 🔄 Cross-Dept Subject
+    </label>
+    <div id="teachingDeptWrapper" style="display:none;margin-top:8px;">
+      <label style="font-size:12px;color:#f97316;">Teaching Department:</label>
+      <select id="teachingDeptSelect">
+        <option value="">--Select--</option>
+        <option value="CSE">CSE</option><option value="ISE">ISE</option>
+        <option value="AIML">AIML</option><option value="ECE">ECE</option>
+        <option value="EEE">EEE</option><option value="MECH">Mechanical</option>
+        <option value="CIVIL">Civil</option><option value="MATH">Mathematics</option>
+        <option value="PHYSICS">Physics</option><option value="CHEMISTRY">Chemistry</option>
+        <option value="LANG">Languages</option>
+      </select>
+    </div>
+  </div>
+
+  <button id="addBtn">➕ Add Subject</button>
+  <button id="viewDbBtn">📂 View All Subjects</button>
+  <button id="clearBtn">🗑️ Clear Dept Data</button>
+
+  <div class="stats-box">
+    <h4>Statistics</h4>
+    <div class="stat-item"><span>Total Subjects:</span><span id="totalSubjects">0</span></div>
+    <div class="stat-item"><span>Showing:</span><span id="currentSubjects">0</span></div>
+  </div>
+</aside>
+
+<section>
+  <h2>Subjects List <span id="filterLabel" style="font-size:13px;color:#64748b;font-weight:normal;"></span></h2>
+  <div class="bulk-actions">
+    <button onclick="loadSubjects()" style="background:#3b82f6;color:white;">🔄 Refresh</button>
+    <button onclick="deleteSelected()" style="background:#ef4444;color:white;">🗑️ Delete Selected</button>
+    <span id="selectedCount" style="font-size:13px;color:#64748b;margin-left:8px;">0 selected</span>
+  </div>
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th><input type="checkbox" id="masterCb" onchange="toggleAll(this)"></th>
+          <th>Code</th><th>Subject Name</th><th>Yr/Sem</th>
+          <th>Credits</th><th>Type</th><th>Hrs/Wk</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="subjectsTbody"></tbody>
+    </table>
+  </div>
+</section>
+</main>
+
+<div id="dbOverlay">
+  <div id="dbBox">
+    <button id="dbClose">✕ Close</button>
+    <h2 style="color:var(--primary);margin-top:0;">📂 All Subjects - <span id="dbDeptLabel"></span></h2>
+    <div id="dbContent"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = 'http://127.0.0.1:5000';
+const urlParams = new URLSearchParams(window.location.search);
+const dept = urlParams.get('dept') || localStorage.getItem('currentDepartment') || 'ISE';
+let allSubjects = [];
+let selectedIds = new Set();
+
+document.getElementById('backBtn').onclick = () => window.location.href = `page.htm?dept=${encodeURIComponent(dept)}`;
+document.getElementById('isCrossDept').onchange = function(){ document.getElementById('teachingDeptWrapper').style.display = this.checked ? 'block' : 'none'; };
+document.getElementById('dbClose').onclick = () => document.getElementById('dbOverlay').style.display = 'none';
+
+document.getElementById('yearSelect').onchange = function(){
+  const semMap = {'1':['1','2'],'2':['3','4'],'3':['5','6'],'4':['7','8']};
+  const sel = document.getElementById('semesterSelect');
+  sel.innerHTML = '<option value="">--Select--</option>';
+  const sems = this.value ? semMap[this.value] : ['1','2','3','4','5','6','7','8'];
+  sems.forEach(s => { const o = document.createElement('option'); o.value=s; o.textContent=`Semester ${s}`; sel.appendChild(o); });
+};
+
+async function api(method, path, body){
+  const opts = { method, headers:{'Content-Type':'application/json'} };
+  if(body) opts.body = JSON.stringify(body);
+  const r = await fetch(API + path, opts);
+  const data = await r.json();
+  if(!r.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+async function loadSubjects(){
+  try {
+    allSubjects = await api('GET', `/api/subjects?department=${encodeURIComponent(dept)}`);
+    renderTable(allSubjects);
+    document.getElementById('totalSubjects').textContent = allSubjects.length;
+    document.getElementById('filterLabel').textContent = `(${dept} - ${allSubjects.length} total)`;
+  } catch(e){ toast('Error loading: ' + e.message, '#dc3545'); }
+}
+
+function renderTable(subjects){
+  const tbody = document.getElementById('subjectsTbody');
+  tbody.innerHTML = '';
+  selectedIds.clear();
+  updateSelectedCount();
+  if(!subjects.length){ tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:30px;color:#64748b;">No subjects found. Add subjects using the form.</td></tr>'; document.getElementById('currentSubjects').textContent=0; return; }
+  subjects.forEach(s => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="checkbox" class="rowCb" data-id="${s.id}" onchange="toggleRow(this)"></td>
+      <td><strong style="font-family:monospace;color:var(--primary)">${esc(s.sub_code||'')}</strong></td>
+      <td>${esc(s.name)} ${s.is_cross_dept ? `<span class="cross-badge">📍${s.teaching_dept}</span>` : ''}</td>
+      <td>Y${s.year}/S${s.semester}</td>
+      <td>${s.credits}</td>
+      <td><span class="badge">${s.type}</span></td>
+      <td>${s.weekly_hours}h</td>
+      <td class="actions">
+        <button class="editBtn" onclick="editSubject(${s.id})">Edit</button>
+        <button class="delBtn" onclick="deleteSubject(${s.id})">Delete</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('currentSubjects').textContent = subjects.length;
+}
+
+document.getElementById('addBtn').onclick = async () => {
+  const ay = document.getElementById('academicYearInput').value.trim();
+  const year = document.getElementById('yearSelect').value;
+  const sem = document.getElementById('semesterSelect').value;
+  const name = document.getElementById('subjectInput').value.trim();
+  const subCode = document.getElementById('subCodeInput').value.trim().toUpperCase();
+  const credits = parseInt(document.getElementById('creditsInput').value)||3;
+  const type = document.getElementById('typeInput').value;
+  const wh = parseInt(document.getElementById('weeklyHoursInput').value)||3;
+  const isCross = document.getElementById('isCrossDept').checked;
+  const teachDept = isCross ? document.getElementById('teachingDeptSelect').value : null;
+
+  if(!ay){ toast('Enter Academic Year','#dc3545'); return; }
+  if(!year||!sem){ toast('Select Year & Semester','#dc3545'); return; }
+  if(!name){ toast('Enter Subject Name','#dc3545'); return; }
+  if(isCross && !teachDept){ toast('Select Teaching Department','#dc3545'); return; }
+
+  try {
+    await api('POST', '/api/subjects', {
+      department: dept, academic_year: ay, year: parseInt(year), semester: parseInt(sem),
+      sub_code: subCode, name, credits, type, weekly_hours: wh,
+      is_cross_dept: isCross, teaching_dept: teachDept
+    });
+    toast('✅ Subject added!', '#22c55e');
+    document.getElementById('subjectInput').value='';
+    document.getElementById('subCodeInput').value='';
+    document.getElementById('creditsInput').value='3';
+    document.getElementById('weeklyHoursInput').value='3';
+    document.getElementById('typeInput').value='theory';
+    document.getElementById('isCrossDept').checked=false;
+    document.getElementById('teachingDeptWrapper').style.display='none';
+    loadSubjects();
+  } catch(e){ toast('Error: '+e.message,'#dc3545'); }
+};
+
+async function deleteSubject(id){
+  if(!confirm('Delete this subject?')) return;
+  try { await api('DELETE', `/api/subjects/${id}`); toast('Deleted','#dc3545'); loadSubjects(); }
+  catch(e){ toast('Error: '+e.message,'#dc3545'); }
+}
+
+async function editSubject(id){
+  const s = allSubjects.find(x=>x.id===id);
+  if(!s) return;
+  const newName = prompt('Subject Name:', s.name);
+  if(!newName) return;
+  const newCode = prompt('Subject Code:', s.sub_code||'');
+  const newCredits = prompt('Credits:', s.credits);
+  const newHours = prompt('Weekly Hours:', s.weekly_hours);
+  try {
+    await api('PUT', `/api/subjects/${id}`, {
+      name: newName, sub_code: newCode.toUpperCase(),
+      credits: parseInt(newCredits)||s.credits,
+      weekly_hours: parseInt(newHours)||s.weekly_hours
+    });
+    toast('✅ Updated!','#22c55e'); loadSubjects();
+  } catch(e){ toast('Error: '+e.message,'#dc3545'); }
+}
+
+document.getElementById('clearBtn').onclick = async () => {
+  if(!confirm(`Delete ALL subjects for ${dept}? This cannot be undone.`)) return;
+  try {
+    const subs = await api('GET', `/api/subjects?department=${encodeURIComponent(dept)}`);
+    for(const s of subs) await api('DELETE', `/api/subjects/${s.id}`);
+    toast('All subjects cleared','#dc3545'); loadSubjects();
+  } catch(e){ toast('Error: '+e.message,'#dc3545'); }
+};
+
+document.getElementById('viewDbBtn').onclick = async () => {
+  document.getElementById('dbDeptLabel').textContent = dept;
+  document.getElementById('dbContent').innerHTML = '<p style="text-align:center;padding:20px;">Loading...</p>';
+  document.getElementById('dbOverlay').style.display = 'block';
+  try {
+    const subs = await api('GET', `/api/subjects?department=${encodeURIComponent(dept)}`);
+    if(!subs.length){ document.getElementById('dbContent').innerHTML='<p style="text-align:center;padding:40px;color:#64748b;">No subjects found for '+dept+'</p>'; return; }
+    // Group by year/semester
+    const grouped = {};
+    subs.forEach(s => {
+      const k = `Year ${s.year} - Semester ${s.semester}`;
+      if(!grouped[k]) grouped[k]=[];
+      grouped[k].push(s);
+    });
+    let html = '';
+    for(const [k,list] of Object.entries(grouped)){
+      html += `<div style="margin-bottom:20px;background:white;border-radius:10px;padding:15px;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+        <h3 style="color:var(--primary);margin:0 0 10px;">${k} <span style="background:var(--info);color:white;padding:2px 10px;border-radius:12px;font-size:12px;">${list.length} subjects</span></h3>
+        <table style="width:100%;border-collapse:collapse;">
+          <tr style="background:#f8f9fa;"><th style="padding:6px 10px;text-align:left;font-size:12px;">Code</th><th style="padding:6px 10px;text-align:left;font-size:12px;">Name</th><th style="padding:6px 10px;font-size:12px;">Credits</th><th style="padding:6px 10px;font-size:12px;">Type</th><th style="padding:6px 10px;font-size:12px;">Hrs</th></tr>
+          ${list.map(s=>`<tr style="border-bottom:1px solid #f0f0f0;"><td style="padding:6px 10px;font-family:monospace;font-size:12px;font-weight:bold;">${esc(s.sub_code||'-')}</td><td style="padding:6px 10px;font-size:13px;">${esc(s.name)} ${s.is_cross_dept?`<span style="color:#f97316;font-size:10px;">(${s.teaching_dept})</span>`:''}</td><td style="padding:6px 10px;text-align:center;font-size:12px;">${s.credits}</td><td style="padding:6px 10px;text-align:center;"><span style="background:var(--info);color:white;padding:1px 6px;border-radius:4px;font-size:10px;">${s.type}</span></td><td style="padding:6px 10px;text-align:center;font-size:12px;">${s.weekly_hours}h</td></tr>`).join('')}
+        </table></div>`;
+    }
+    document.getElementById('dbContent').innerHTML = html;
+  } catch(e){ document.getElementById('dbContent').innerHTML='<p style="color:red;padding:20px;">Error: '+e.message+'</p>'; }
+};
+
+function toggleAll(cb){ document.querySelectorAll('.rowCb').forEach(c=>{ c.checked=cb.checked; cb.checked ? selectedIds.add(parseInt(c.dataset.id)) : selectedIds.delete(parseInt(c.dataset.id)); }); updateSelectedCount(); }
+function toggleRow(cb){ cb.checked ? selectedIds.add(parseInt(cb.dataset.id)) : selectedIds.delete(parseInt(cb.dataset.id)); updateSelectedCount(); }
+function updateSelectedCount(){ document.getElementById('selectedCount').textContent = selectedIds.size + ' selected'; }
+
+async function deleteSelected(){
+  if(!selectedIds.size){ toast('Select subjects first','#dc3545'); return; }
+  if(!confirm(`Delete ${selectedIds.size} selected subjects?`)) return;
+  try {
+    for(const id of selectedIds) await api('DELETE', `/api/subjects/${id}`);
+    toast(`Deleted ${selectedIds.size} subjects`,'#dc3545'); loadSubjects();
+  } catch(e){ toast('Error: '+e.message,'#dc3545'); }
+}
+
+function toast(msg, color='#004085'){
+  const t = document.getElementById('toast');
+  t.textContent=msg; t.style.background=color; t.style.display='block';
+  setTimeout(()=>t.style.display='none', 3000);
+}
+function esc(s){ return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])); }
+
+// Load on start
+loadSubjects();
+</script>
+</body>
+</html>
